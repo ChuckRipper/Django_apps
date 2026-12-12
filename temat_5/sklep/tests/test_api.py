@@ -166,3 +166,11 @@ class ApiTests(TestCase):                        # TestCase = osobna baza testow
                                HTTP_AUTHORIZATION='Bearer tajny-token').json()
         self.assertEqual((dane['orders'], dane['revenue'], dane['conversion']), (0, 0, 0))
         self.assertIsNone(dane['feedback']['average'])
+
+
+class StronaTests(TestCase):
+    def test_strona_konfiguratora(self):
+        res = self.client.get('/')
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'js/app.js')
+        self.assertContains(res, 'aria-live="polite"')

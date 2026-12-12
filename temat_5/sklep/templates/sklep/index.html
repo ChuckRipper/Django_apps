@@ -1,0 +1,160 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Konfigurator lampionów</title>
+  <script>
+    // motyw ustawiany przed renderowaniem, żeby strona nie mignęła jasnym tłem
+    document.documentElement.dataset.theme = localStorage.getItem('theme')
+      ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  </script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#tresc">Przejdź do treści</a>
+
+  <header class="top">
+    <div class="top__brand">
+      <span class="top__logo" aria-hidden="true">🏮</span>
+      <span>Konfigurator lampionów</span>
+    </div>
+    <button type="button" class="btn btn--ghost" id="theme-toggle" aria-pressed="false">
+      Tryb jasny
+    </button>
+  </header>
+
+  <nav class="steps" aria-label="Postęp zamówienia">
+    <ol class="steps__list">
+      <li><button type="button" class="steps__btn" data-goto="1">1. Wybierz</button></li>
+      <li><button type="button" class="steps__btn" data-goto="2">2. Dopasuj</button></li>
+      <li><button type="button" class="steps__btn" data-goto="3">3. Zamów</button></li>
+    </ol>
+    <div class="steps__bar" aria-hidden="true"><div class="steps__fill" id="progress-fill"></div></div>
+  </nav>
+
+  <div class="layout">
+    <main id="tresc" class="layout__main">
+
+      <section id="step-1" class="step" aria-labelledby="h-step-1">
+        <h1 id="h-step-1" tabindex="-1">Krok 1 – wybierz gotowy projekt</h1>
+        <p class="muted">Zacznij od jednego z naszych projektów albo zbuduj lampion od zera. Każdy szczegół zmienisz w następnym kroku.</p>
+        <ul class="presets" id="presets" aria-busy="true"></ul>
+        <button type="button" class="btn btn--secondary" id="start-blank">Zacznij od zera</button>
+      </section>
+
+      <section id="step-2" class="step" aria-labelledby="h-step-2" hidden>
+        <h1 id="h-step-2" tabindex="-1">Krok 2 – dopasuj lampion</h1>
+        <form id="config-form" class="config" novalidate>
+          <div id="controls"></div>
+        </form>
+        <div class="actions">
+          <button type="button" class="btn btn--secondary" data-goto="1">Wróć</button>
+          <button type="button" class="btn" id="add-to-cart">Dodaj do koszyka</button>
+          <label class="qty-inline">Ilość
+            <input type="number" id="add-qty" min="1" max="500" value="1" inputmode="numeric">
+          </label>
+        </div>
+        <p id="add-status" class="status" role="status"></p>
+      </section>
+
+      <section id="step-3" class="step" aria-labelledby="h-step-3" hidden>
+        <h1 id="h-step-3" tabindex="-1">Krok 3 – zamów</h1>
+
+        <div id="checkout">
+          <h2>Koszyk</h2>
+          <p id="cart-empty" class="muted">Koszyk jest pusty. <button type="button" class="link" data-goto="1">Zaprojektuj lampion</button></p>
+          <ul class="cart" id="cart-list"></ul>
+          <p id="cart-error" class="field-error" role="alert"></p>
+          <dl class="summary" id="cart-summary" hidden>
+            <div><dt>Wartość przed rabatem</dt><dd id="sum-gross"></dd></div>
+            <div><dt>Rabat <span id="sum-rate"></span></dt><dd id="sum-discount"></dd></div>
+            <div class="summary__total"><dt>Do zapłaty</dt><dd id="sum-total" aria-live="polite"></dd></div>
+            <div><dt>w tym netto</dt><dd id="sum-net"></dd></div>
+            <div><dt>w tym VAT 23%</dt><dd id="sum-vat"></dd></div>
+          </dl>
+          <p id="discount-hint" class="hint"></p>
+
+          <form id="order-form" class="order" novalidate hidden>
+            <h2>Dane do wysyłki</h2>
+            <div class="field">
+              <label for="f-name">Imię i nazwisko</label>
+              <input id="f-name" name="name" autocomplete="name" required aria-describedby="err-name">
+              <p id="err-name" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="f-email">E-mail</label>
+              <input id="f-email" name="email" type="email" autocomplete="email" required aria-describedby="err-email">
+              <p id="err-email" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="f-phone">Telefon <span class="muted">(opcjonalnie)</span></label>
+              <input id="f-phone" name="phone" type="tel" autocomplete="tel" aria-describedby="err-phone">
+              <p id="err-phone" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="f-street">Ulica i numer</label>
+              <input id="f-street" name="street" autocomplete="street-address" required aria-describedby="err-street">
+              <p id="err-street" class="field-error"></p>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="f-postalCode">Kod pocztowy</label>
+                <input id="f-postalCode" name="postalCode" autocomplete="postal-code" placeholder="00-000" required aria-describedby="err-postalCode hint-postal">
+                <p id="hint-postal" class="hint">Format 00-000</p>
+                <p id="err-postalCode" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="f-city">Miasto</label>
+                <input id="f-city" name="city" autocomplete="address-level2" required aria-describedby="err-city">
+                <p id="err-city" class="field-error"></p>
+              </div>
+            </div>
+            <div class="field field--check">
+              <input id="f-acceptTerms" name="acceptTerms" type="checkbox" aria-describedby="err-acceptTerms">
+              <label for="f-acceptTerms">Akceptuję regulamin sklepu</label>
+              <p id="err-acceptTerms" class="field-error"></p>
+            </div>
+            <p id="order-error" class="field-error" role="alert"></p>
+            <button type="submit" class="btn" id="order-submit">Zamawiam i płacę</button>
+          </form>
+        </div>
+
+        <div id="confirmation" hidden>
+          <h2 id="confirmation-title" tabindex="-1">Dziękujemy za zamówienie!</h2>
+          <p>Numer zamówienia: <strong id="order-number"></strong></p>
+          <p>Kwota do zapłaty: <strong id="order-total"></strong></p>
+
+          <form id="feedback-form" class="feedback" novalidate>
+            <fieldset>
+              <legend>Jak oceniasz konfigurator?</legend>
+              <div class="rating" id="rating"></div>
+            </fieldset>
+            <div class="field">
+              <label for="f-comment">Komentarz <span class="muted">(opcjonalnie)</span></label>
+              <textarea id="f-comment" name="comment" rows="3" maxlength="1000"></textarea>
+            </div>
+            <p id="feedback-status" class="status" role="status"></p>
+            <button type="submit" class="btn btn--secondary">Wyślij opinię</button>
+          </form>
+          <button type="button" class="btn" id="new-order">Zaprojektuj kolejny lampion</button>
+        </div>
+      </section>
+    </main>
+
+    <aside class="layout__side" aria-label="Podgląd i cena">
+      <div class="preview" id="preview"></div>
+      <p class="preview__caption" id="preview-caption"></p>
+      <div class="price">
+        <p class="price__label">Cena za sztukę</p>
+        <p class="price__value" id="price" aria-live="polite">–</p>
+        <ul class="price__lines" id="price-lines"></ul>
+        <p class="price__tax muted" id="price-tax"></p>
+      </div>
+      <ul class="warnings" id="warnings" role="alert"></ul>
+      <p class="side__cart"><button type="button" class="link" data-goto="3">Koszyk: <span id="cart-count">0</span> szt.</button></p>
+    </aside>
+  </div>
+</body>
+</html>

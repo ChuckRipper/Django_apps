@@ -6,6 +6,8 @@ from functools import wraps
 from django.conf import settings
 from django.db import transaction
 from django.http import JsonResponse
+from django.shortcuts import render
+from django.views.decorators.http import require_GET
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from pydantic import ValidationError
@@ -94,6 +96,15 @@ def normalize_items(items):
     if details:
         raise ApiError(400, 'Niepoprawna konfiguracja', details)
     return pozycje
+
+
+# ---------------------------------------------------------------------------
+# Strony
+# ---------------------------------------------------------------------------
+
+@require_GET
+def index(request):
+    return render(request, 'sklep/index.html')
 
 
 # ---------------------------------------------------------------------------

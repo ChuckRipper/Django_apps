@@ -107,6 +107,12 @@ def index(request):
     return render(request, 'sklep/index.html')
 
 
+@require_GET
+def panel(request):
+    # Strona jest publiczna, ale bez tokenu nie pokaże żadnych danych – chroni je API.
+    return render(request, 'sklep/panel.html')
+
+
 # ---------------------------------------------------------------------------
 # Endpointy klienta
 # ---------------------------------------------------------------------------

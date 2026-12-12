@@ -344,7 +344,10 @@ function renderPreview() {
   const rysunek = lanternSvg(state.config);
   rysunek.setAttribute('role', 'img');
   rysunek.setAttribute('aria-label', `Podgląd: ${opis}`);
-  $('#preview').replaceChildren(rysunek);
+  const podglad = $('#preview');
+  podglad.dataset.light = state.config.light;
+  podglad.style.setProperty('--glow', GLOW[state.config.light] ?? '#FFC46B');
+  podglad.replaceChildren(rysunek);
   $('#preview-caption').textContent = opis;
 }
 
@@ -525,6 +528,14 @@ async function submitFeedback(event) {
 // Motyw i start
 // ---------------------------------------------------------------------------
 
+// Rozbudowa 2: tryb wieczorny – scena nocna, mocniejsza poświata, migotanie świecy
+function setNight(wlaczony) {
+  document.body.classList.toggle('night', wlaczony);
+  $('#night-toggle').setAttribute('aria-pressed', String(wlaczony));
+  $('#night-toggle').textContent = wlaczony ? 'Podgląd dzienny' : 'Podgląd wieczorny';
+  localStorage.setItem('night', wlaczony ? '1' : '0');
+}
+
 function syncThemeButton() {
   const jasny = document.documentElement.dataset.theme === 'light';
   const przycisk = $('#theme-toggle');
@@ -539,6 +550,13 @@ async function init() {
     document.documentElement.dataset.theme = nowy;
     localStorage.setItem('theme', nowy);
     syncThemeButton();
+  });
+
+  setNight(localStorage.getItem('night') === '1');
+  $('#night-toggle').addEventListener('click', () => {
+    const wlaczony = !document.body.classList.contains('night');
+    setNight(wlaczony);
+    track('option_changed', { field: 'night', value: wlaczony });
   });
 
   document.addEventListener('click', event => {

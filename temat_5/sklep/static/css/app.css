@@ -269,3 +269,36 @@ th { color: var(--muted); font-weight: 600; font-size: .875rem; }
 .review { display: grid; grid-template-columns: 6rem 1fr; gap: .25rem 1rem; padding: .5rem 0; border-bottom: 1px solid var(--border); }
 .review__stars { color: var(--accent); letter-spacing: 1px; }
 .review__meta { grid-column: 2; font-size: .8rem; }
+
+/* --- rozbudowa 2: tryb wieczorny -------------------------------------- */
+
+.night-toggle { display: block; margin: .5rem auto 0; }
+.preview { border-radius: var(--radius); padding: .5rem 0; transition: background .4s; }
+.lantern { transition: filter .4s; }
+.lantern .glow { transition: opacity .4s; opacity: .7; }
+
+body.night .preview {
+  color: #c9d3ff;
+  background:
+    radial-gradient(1px 1px at 20% 15%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 70% 25%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 45% 8%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 85% 60%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 12% 70%, #fff 50%, transparent 51%),
+    linear-gradient(#070b1d, #18203f 70%, #1e2a2a);
+}
+body.night .preview .lantern {
+  filter: drop-shadow(0 0 14px var(--glow)) drop-shadow(0 0 38px var(--glow));
+}
+body.night .preview .lantern .glow { opacity: 1; }
+body.night .preview[data-light="swieca"] .lantern .glow { animation: migotanie 1.8s infinite alternate ease-in-out; }
+body.night .preview[data-light="rgb"] .lantern { animation: tecza 6s infinite linear; }
+body.night .preview[data-light="solar"] .lantern { filter: drop-shadow(0 0 10px var(--glow)) drop-shadow(0 0 24px var(--glow)); }
+
+@keyframes migotanie {
+  0% { opacity: .75; } 30% { opacity: 1; } 55% { opacity: .82; } 80% { opacity: .97; } 100% { opacity: .78; }
+}
+@keyframes tecza {
+  from { filter: drop-shadow(0 0 14px var(--glow)) drop-shadow(0 0 38px var(--glow)) hue-rotate(0deg); }
+  to { filter: drop-shadow(0 0 14px var(--glow)) drop-shadow(0 0 38px var(--glow)) hue-rotate(360deg); }
+}

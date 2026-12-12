@@ -1,11 +1,11 @@
 import hmac
 import json
 import secrets
-from functools import wraps
+from functools import partial, wraps
 
 from django.conf import settings
 from django.db import transaction
-from django.http import JsonResponse
+from django.http import JsonResponse as _JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 from django.utils import timezone
@@ -17,6 +17,9 @@ from .domain.pricing import config_warnings, normalize_config, price_cart, price
 from .models import Event, Feedback, Order, OrderItem
 from .schemas import EventIn, FeedbackIn, OrderIn, QuoteIn
 from .services import analytics
+
+# Polskie znaki w odpowiedziach zamiast sekwencji \u0105 – czytelniej w curl i DevTools.
+JsonResponse = partial(_JsonResponse, json_dumps_params={'ensure_ascii': False})
 
 
 # ---------------------------------------------------------------------------

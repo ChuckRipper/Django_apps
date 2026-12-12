@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -30,6 +32,12 @@ ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '127.0.0.1,lo
 
 # Token pracownika do /api/admin/* – w produkcji zawsze ustawić!
 ADMIN_TOKEN = os.environ.get('ADMIN_TOKEN', 'admin')
+
+# Na produkcji nie wolno zostawić wartości deweloperskich.
+if not DEBUG and (SECRET_KEY == 'dev-only-change-me' or len(SECRET_KEY) < 50):
+    raise ImproperlyConfigured('Ustaw DJANGO_SECRET_KEY (min. 50 znaków).')
+if not DEBUG and (ADMIN_TOKEN == 'admin' or len(ADMIN_TOKEN) < 16):
+    raise ImproperlyConfigured('Ustaw ADMIN_TOKEN (min. 16 znaków).')
 
 
 # Application definition
@@ -120,6 +128,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"   # collectstatic na produkcji
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

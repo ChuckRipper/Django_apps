@@ -46,7 +46,7 @@ python manage.py runserver
 python manage.py test sklep
 ```
 
-61 testów w pięciu plikach:
+62 testy w pięciu plikach:
 
 | Plik | Co sprawdza |
 |---|---|

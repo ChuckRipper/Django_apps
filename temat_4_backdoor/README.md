@@ -199,6 +199,9 @@ Ustaw zmienne środowiskowe:
 | `DJANGO_ADMIN_URL`          | `tajny-panel-x7/`           | niestandardowy adres panelu admina           |
 | `DJANGO_BEHIND_PROXY`       | `1`                         | gdy HTTPS kończy się na nginx/proxy          |
 | `DJANGO_SECURE_SSL_REDIRECT`| `1`                         | przekierowanie HTTP → HTTPS (domyślnie 1)    |
+| `DJANGO_BACKDOOR_TOKEN`     | (losowy, ≥32 znaki)         | nagłówek `X-Backdoor-Token` serwisu; lokalnie bez zmiennej – losowany przy starcie |
+| `DJANGO_SESJA_BEZCZYNNOSC`  | `1800`                      | wylogowanie po tylu sekundach bezczynności   |
+| `DJANGO_SESJA_IP`           | `1`                         | sesja przypięta do adresu IP (0 – tylko do przeglądarki) |
 
 Klucz wygenerujesz poleceniem:
 

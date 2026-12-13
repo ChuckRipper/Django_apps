@@ -78,6 +78,9 @@ MIDDLEWARE = [
     # Nasz middleware: zakazuje cache'owania stron zalogowanego użytkownika,
     # żeby po wylogowaniu przycisk „Wstecz” nie pokazał cudzych/poufnych danych.
     "konta.middleware.BrakCacheDlaZalogowanychMiddleware",
+    # Ochrona przed użyciem skradzionego ciasteczka sesji: sesja jest
+    # przypięta do przeglądarki i adresu IP, wygasa po bezczynności.
+    "konta.middleware.OchronaSesjiMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -147,6 +150,12 @@ SESSION_COOKIE_HTTPONLY = True            # JavaScript nie odczyta ciasteczka se
 SESSION_COOKIE_SAMESITE = "Lax"           # utrudnia ataki CSRF z innych domen
 CSRF_COOKIE_HTTPONLY = True               # nie używamy tokenu CSRF w JS
 
+# Skradzione ciasteczko sesji (konta/middleware.py → OchronaSesjiMiddleware):
+# sesja działa tylko w przeglądarce (User-Agent) i z adresu IP, z których
+# nastąpiło logowanie, i wygasa po okresie bezczynności.
+SESJA_PRZYPIETA_DO_IP = _env_bool("DJANGO_SESJA_IP", True)
+SESJA_LIMIT_BEZCZYNNOSCI = int(os.environ.get("DJANGO_SESJA_BEZCZYNNOSC", 30 * 60))  # sekundy
+
 X_FRAME_OPTIONS = "DENY"                  # strona nie może być osadzona w <iframe>
 SECURE_CONTENT_TYPE_NOSNIFF = True        # przeglądarka nie „zgaduje” typu treści
 SECURE_REFERRER_POLICY = "same-origin"    # adresy URL nie wyciekają do innych domen
@@ -160,6 +169,11 @@ if not DEBUG:
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
     SECURE_HSTS_PRELOAD = True
+    # Prefiks __Host-: przeglądarka przyjmie ciasteczko tylko z HTTPS, bez
+    # atrybutu Domain i ze ścieżką "/" – subdomena nie podrzuci ani nie
+    # nadpisze ciasteczka sesji (cookie tossing).
+    SESSION_COOKIE_NAME = "__Host-sessionid"
+    CSRF_COOKIE_NAME = "__Host-csrftoken"
     # Jeśli aplikacja stoi za reverse proxy (nginx) przekazującym HTTPS:
     if _env_bool("DJANGO_BEHIND_PROXY", False):
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
@@ -233,8 +247,17 @@ if len(sys.argv) > 1 and sys.argv[1] == "test":
 BACKDOOR_WLACZONY = _env_bool("DJANGO_BACKDOOR", DEBUG)
 # Prefiks adresu – jak DJANGO_ADMIN_URL: nie zdradza przeznaczenia.
 BACKDOOR_URL = os.environ.get("DJANGO_BACKDOOR_URL", "serwis/")
-# Drugi czynnik: jeśli ustawiony, wymagany nagłówek X-Backdoor-Token.
+# Drugi czynnik: nagłówek X-Backdoor-Token wymagany ZAWSZE, gdy serwis działa.
+# Bez niego samo skradzione ciasteczko sesji kierownika otwierałoby serwis.
 BACKDOOR_TOKEN = os.environ.get("DJANGO_BACKDOOR_TOKEN", "")
+_TRYB_TESTOW = len(sys.argv) > 1 and sys.argv[1] == "test"
+if BACKDOOR_WLACZONY and not BACKDOOR_TOKEN and not _TRYB_TESTOW:
+    # Lokalnie bez zmiennej: losowy token tylko dla tego procesu serwera.
+    # Nie trafia do żadnego pliku, więc nie wycieknie razem z projektem.
+    import secrets as _secrets
+    BACKDOOR_TOKEN = _secrets.token_urlsafe(32)
+    if os.environ.get("RUN_MAIN") == "true" or "--noreload" in sys.argv:
+        print(f"[serwis] X-Backdoor-Token dla tego uruchomienia: {BACKDOOR_TOKEN}", file=sys.stderr)
 if not DEBUG and BACKDOOR_WLACZONY and len(BACKDOOR_TOKEN) < 32:
     raise ImproperlyConfigured(
         "Włączony serwis na produkcji wymaga DJANGO_BACKDOOR_TOKEN (min. 32 znaki)."
@@ -244,4 +267,6 @@ BACKDOOR_LIMIT_NA_MINUTE = int(os.environ.get("DJANGO_BACKDOOR_LIMIT", "30"))
 BACKDOOR_KATALOG_KOPII = Path(os.environ.get("DJANGO_BACKDOOR_KOPIE", BASE_DIR / "kopie"))
 if len(sys.argv) > 1 and sys.argv[1] == "test":
     import tempfile
-    BACKDOOR_KATALOG_KOPII = Path(tempfile.gettempdir()) / "portal_kopie_testy"
+    # Osobny, pusty katalog na każde uruchomienie testów – pliki z poprzedniego
+    # przebiegu nie wpływają na wynik.
+    BACKDOOR_KATALOG_KOPII = Path(tempfile.mkdtemp(prefix="portal_kopie_testy_"))

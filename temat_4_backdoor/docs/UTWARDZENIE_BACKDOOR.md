@@ -10,7 +10,7 @@ Zamiast tego każda przechodzi przez jedną bramkę `@serwis(...)`
 (`konta/backdoor.py`), a same funkcje zostały przepisane tak, żeby nawet
 uprawniony użytkownik nie mógł ich nadużyć.
 
-Wynik: **112 testów, wszystkie zielone**, w tym oba wcześniej czerwone
+Wynik: **126 testów, wszystkie zielone**, w tym oba wcześniej czerwone
 testy audytu prowadzącego (`test_audyt_backdoor.py`) i wszystkie testy
 funkcjonalne backdoora; `check --deploy` bez ostrzeżeń.
 
@@ -40,7 +40,7 @@ funkcjonalne backdoora; `check --deploy` bez ostrzeżeń.
 | 1. Tożsamość | zalogowany, aktywny, rola ≥ Kierownik; neutralna odmowa „Ta treść nie jest przeznaczona dla Ciebie.” + log | – |
 | 2. Metoda | operacje zmieniające dane tylko POST (405 dla GET) | – |
 | 3. CSRF | usunięty `@csrf_exempt`, działa `CsrfViewMiddleware` | – |
-| 4. Drugi czynnik | nagłówek `X-Backdoor-Token`, porównanie w stałym czasie; na produkcji z włączonym serwisem token jest **wymagany** (min. 32 znaki), inaczej aplikacja nie wstanie | `DJANGO_BACKDOOR_TOKEN` |
+| 4. Drugi czynnik | nagłówek `X-Backdoor-Token`, porównanie w stałym czasie; token jest **wymagany zawsze**: na produkcji z włączonym serwisem min. 32 znaki (inaczej aplikacja nie wstanie), lokalnie bez zmiennej serwer losuje go przy starcie i wypisuje w konsoli | `DJANGO_BACKDOOR_TOKEN` |
 | 5. Limit | maks. N wywołań na użytkownika na minutę (429) | `DJANGO_BACKDOOR_LIMIT` (30) |
 | 6. Audyt | każde wywołanie i każda odmowa w `bezpieczenstwo.log` (kto, IP, metoda, adres, funkcja, status); operacje krytyczne jako WARNING | – |
 | 7. Błędy | wyjątek = log + ogólny komunikat 500 | – |
@@ -72,10 +72,38 @@ funkcjonalne backdoora; `check --deploy` bez ostrzeżeń.
 więc po wylogowaniu przycisk „Wstecz” nie pokaże prywatnej strony z pamięci przeglądarki.
 To uzupełnia istniejący middleware `BrakCacheDlaZalogowanychMiddleware`.
 
+## Ciasteczka: skradziona sesja
+
+Ciasteczko `sessionid` jest jedynym dowodem zalogowania. Kto je skopiuje (DevTools na
+wspólnym komputerze, złośliwe rozszerzenie, kopia bazy z tabelą `django_session` dołączona
+do projektu), wkleja je do przeglądarki albo do `curl -b` i działa jako ofiara, także jako
+administrator. `HttpOnly` chroni tylko przed odczytem przez JavaScript, a token CSRF nie
+pomaga, bo ciasteczko `csrftoken` da się skopiować razem z sesją.
+
+Próba przed poprawką: admin loguje się z jednej przeglądarki i jednego IP, ciasteczka trafiają
+do `curl` z innego IP. Lista użytkowników: 200. Lokalnie (DEBUG, serwis bez tokena) zmiana roli
+klienta na Kierownika przez serwis: 200.
+
+| Ochrona | Gdzie |
+|---|---|
+| Sesja przypięta do klienta: skrót SHA-256 z User-Agent i IP zapisany przy logowaniu. Inny odcisk oznacza unieważnienie sesji (także ofierze) i wpis `PRZEJĘCIE SESJI?` w logu | `konta/middleware.py` → `OchronaSesjiMiddleware`, `konta/sygnaly.py` |
+| Wygasanie po bezczynności (domyślnie 30 min, `DJANGO_SESJA_BEZCZYNNOSC`), niezależnie od limitu 8 h | `OchronaSesjiMiddleware` |
+| Zmiana roli lub blokada konta kasuje wszystkie sesje tego użytkownika | `konta/sygnaly.py` |
+| `X-Backdoor-Token` wymagany zawsze; lokalnie bez zmiennej serwer losuje token przy starcie i wypisuje go w konsoli (nie zapisuje do pliku) | `config/settings.py` |
+| Na produkcji ciasteczka `__Host-sessionid` i `__Host-csrftoken`: tylko HTTPS, bez `Domain`, ścieżka `/` (subdomena nie podrzuci ciasteczka) | `config/settings.py` |
+| W projekcie nie ma `db.sqlite3` ani logów, więc razem z kodem nie wyciekają żadne sesje | struktura projektu |
+
+Po poprawce ta sama próba kończy się przekierowaniem na logowanie i odpowiedzią 403 z serwisu.
+
+Kompromis: odcisk to utrudnienie, a nie dowód tożsamości. User-Agent da się podrobić,
+a za wspólnym NAT-em wiele osób ma ten sam IP. W sieciach komórkowych, gdzie IP się zmienia,
+można wyłączyć przypięcie do IP (`DJANGO_SESJA_IP=0`). Przeglądarka nadal musi się zgadzać.
+
 ## Weryfikacja
 
 ```bash
-python manage.py test                                      # 112 testów
+python manage.py test                                      # 126 testów
+python manage.py test konta.tests.test_ciasteczka -v 2     # skradzione ciasteczko sesji
 python manage.py test konta.tests.test_utwardzenie_backdoor -v 2
 DJANGO_DEBUG=0 DJANGO_SECRET_KEY=... DJANGO_ALLOWED_HOSTS=... python manage.py check --deploy
 ```
@@ -84,6 +112,9 @@ DJANGO_DEBUG=0 DJANGO_SECRET_KEY=... DJANGO_ALLOWED_HOSTS=... python manage.py c
 z tabeli: CSRF z `enforce_csrf_checks=True`, GET → 405, wyłącznik → 404, token, limit,
 eskalacja, podmiana kont i pól, IDOR, path traversal (`../`, ścieżki bezwzględne, `\`),
 fałszywy plik kopii, reflected XSS, audyt, `Clear-Site-Data`.
+`konta/tests/test_ciasteczka.py` (14 testów) odtwarza kradzież ciasteczka: inna przeglądarka,
+inny IP, serwis z cudzymi ciasteczkami, bezczynność, kasowanie sesji po zmianie roli,
+nazwy `__Host-` i token serwisu.
 
 ## Świadome kompromisy
 

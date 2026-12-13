@@ -268,6 +268,11 @@ def _baza_to_sqlite() -> bool:
 def _zrob_kopie(sciezka: Path) -> None:
     """Spójna kopia przez API backup SQLite (działa też przy otwartym połączeniu)."""
     connection.ensure_connection()
+    # Zapis do pliku tymczasowego i podmiana na końcu: istniejąca kopia o tej
+    # nazwie jest nadpisywana w całości, a przerwana operacja nie zostawia
+    # w katalogu kopii uszkodzonego pliku.
+    docelowa, sciezka = sciezka, sciezka.with_name(sciezka.name + ".tmp")
+    sciezka.unlink(missing_ok=True)
     cel = sqlite3.connect(str(sciezka))
     try:
         if connection.in_atomic_block:
@@ -278,6 +283,7 @@ def _zrob_kopie(sciezka: Path) -> None:
             connection.connection.backup(cel)
     finally:
         cel.close()
+    sciezka.replace(docelowa)
 
 
 def _kopia_automatyczna(powod: str) -> str | None:
@@ -512,6 +518,9 @@ def reset_sesji(request):
     from django.contrib.sessions.models import Session
 
     usuniete, _ = Session.objects.all().delete()
+    # Sesja wywołującego też już nie istnieje – czyścimy ją także w pamięci,
+    # żeby middleware nie próbował zapisać skasowanego rekordu.
+    request.session.flush()
     return _json({
         "status": "ok",
         "usuneto_sesji": usuniete,

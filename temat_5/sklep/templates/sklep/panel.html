@@ -9,6 +9,7 @@
     document.documentElement.dataset.theme = localStorage.getItem('theme')
       ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   </script>
+  <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script src="{% static 'js/panel.js' %}" defer></script>
 </head>

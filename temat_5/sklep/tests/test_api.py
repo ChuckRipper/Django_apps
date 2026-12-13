@@ -174,3 +174,9 @@ class StronaTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, 'js/app.js')
         self.assertContains(res, 'aria-live="polite"')
+
+    def test_favicon(self):
+        self.assertContains(self.client.get('/'), 'favicon.svg')
+        res = self.client.get('/favicon.ico')
+        self.assertEqual(res.status_code, 301)
+        self.assertTrue(res['Location'].endswith('favicon.svg'))

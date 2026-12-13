@@ -16,7 +16,8 @@ class OrderAdmin(admin.ModelAdmin):
     list_filter = ('status', 'created_at')
     search_fields = ('id', 'customer_name', 'email', 'city')
     list_editable = ('status',)
-    readonly_fields = ('id', 'created_at', 'gross', 'discount', 'total', 'net', 'vat', 'session_id')
+    readonly_fields = ('id', 'created_at', 'gross', 'discount', 'total', 'net', 'vat', 'session_id',
+                       'payment_method', 'paid_at')
     inlines = [OrderItemInline]
     date_hierarchy = 'created_at'
 

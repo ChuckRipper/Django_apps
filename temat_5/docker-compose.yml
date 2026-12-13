@@ -1,0 +1,18 @@
+# Rozbudowa 14: uruchomienie produkcyjne lokalnie
+#   cp .env.example .env   (uzupełnij sekrety)
+#   docker compose up --build
+#   docker compose exec web python manage.py seed   (opcjonalnie dane demo)
+services:
+  web:
+    build: .
+    env_file: .env
+    environment:
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    ports:
+      - "8000:8000"
+    volumes:
+      - dane:/data
+    restart: unless-stopped
+
+volumes:
+  dane:

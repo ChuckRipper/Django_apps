@@ -8,7 +8,7 @@ sprawdza normalize_config z warstwy domeny, bo zna katalog.
 import json
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .models import Event
 
@@ -64,3 +64,17 @@ class FeedbackIn(BaseModel):
     orderId: str | None = Field(default=None, max_length=40)
     rating: int = Field(ge=1, le=5)
     comment: str = Field(default='', max_length=1000)
+
+
+class PaymentIn(BaseModel):
+    """Rozbudowa 9: symulowana płatność. Token z odpowiedzi POST /api/orders
+    pilnuje, żeby nikt nie „opłacił” cudzego zamówienia po samym numerze."""
+    token: str = Field(min_length=10, max_length=64)
+    method: Literal['blik', 'przelew']
+    blikCode: str = Field(default='', pattern=r'^(\d{6})?$')
+
+    @model_validator(mode='after')
+    def kod_blik_wymagany(self):
+        if self.method == 'blik' and not self.blikCode:
+            raise ValueError('Kod BLIK jest wymagany')
+        return self

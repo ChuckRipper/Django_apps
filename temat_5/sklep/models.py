@@ -28,6 +28,10 @@ class Order(models.Model):
     postal_code = models.CharField('kod pocztowy', max_length=6)
     city = models.CharField('miasto', max_length=80)
     session_id = models.CharField(max_length=64, blank=True)
+    # rozbudowa 9: symulacja płatności
+    payment_token = models.CharField(max_length=64, blank=True, editable=False)
+    payment_method = models.CharField('metoda płatności', max_length=16, blank=True)
+    paid_at = models.DateTimeField('opłacono', null=True, blank=True)
 
     class Meta:
         ordering = ['-created_at']

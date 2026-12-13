@@ -1,0 +1,96 @@
+{% load static %}<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Panel pracownika – Konfigurator lampionów</title>
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem('theme')
+      ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  </script>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/panel.js' %}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#tresc">Przejdź do treści</a>
+  <header class="top">
+    <div class="top__brand">
+      <span class="top__logo" aria-hidden="true">🏮</span>
+      <span>Panel pracownika</span>
+    </div>
+    <div class="top__actions">
+      <a class="btn btn--ghost" href="{% url 'index' %}">Sklep</a>
+      <button type="button" class="btn btn--ghost" id="theme-toggle" aria-pressed="false">Tryb jasny</button>
+      <button type="button" class="btn btn--ghost" id="logout" hidden>Wyloguj</button>
+    </div>
+  </header>
+
+  <main id="tresc" class="panel">
+    <form id="login" class="login" novalidate hidden>
+      <h1>Logowanie do panelu</h1>
+      <div class="field">
+        <label for="token">Token pracownika</label>
+        <input id="token" name="token" type="password" autocomplete="current-password" required aria-describedby="login-error">
+        <p id="login-error" class="field-error" role="alert"></p>
+      </div>
+      <button type="submit" class="btn">Wejdź</button>
+    </form>
+
+    <div id="dashboard" hidden>
+      <div class="panel__head">
+        <h1 id="panel-title" tabindex="-1">Statystyki sprzedaży</h1>
+        <label class="qty-inline">Okres
+          <select id="days">
+            <option value="7">7 dni</option>
+            <option value="30" selected>30 dni</option>
+            <option value="60">60 dni</option>
+            <option value="90">90 dni</option>
+          </select>
+        </label>
+      </div>
+      <p id="panel-status" class="status muted" role="status"></p>
+
+      <ul class="cards" id="cards"></ul>
+
+      <div class="panel__grid">
+        <section class="card-box" aria-labelledby="h-funnel">
+          <h2 id="h-funnel">Lejek sprzedaży (sesje)</h2>
+          <ol class="funnel" id="funnel"></ol>
+        </section>
+
+        <section class="card-box" aria-labelledby="h-top">
+          <h2 id="h-top">Najczęściej zamawiane</h2>
+          <div class="tables">
+            <table>
+              <caption>Materiały</caption>
+              <thead><tr><th scope="col">Materiał</th><th scope="col" class="num">Sztuk</th></tr></thead>
+              <tbody id="top-materials"></tbody>
+            </table>
+            <table>
+              <caption>Kształty</caption>
+              <thead><tr><th scope="col">Kształt</th><th scope="col" class="num">Sztuk</th></tr></thead>
+              <tbody id="top-shapes"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="card-box" aria-labelledby="h-daily">
+        <h2 id="h-daily">Sprzedaż dzienna</h2>
+        <div class="daily-wrap">
+          <table class="daily">
+            <thead><tr><th scope="col">Dzień</th><th scope="col" class="num">Zamówień</th><th scope="col" class="num">Przychód</th><th scope="col"><span class="visually-hidden">Wykres</span></th></tr></thead>
+            <tbody id="daily"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card-box" aria-labelledby="h-feedback">
+        <h2 id="h-feedback">Ostatnie opinie</h2>
+        <ul class="reviews" id="reviews"></ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -192,6 +192,10 @@ input[aria-invalid="true"] { border: 2px solid var(--error); }
 
 .rating { display: flex; flex-wrap: wrap; gap: .5rem; }
 .rating__opt { display: flex; gap: .3rem; align-items: center; }
+.payment fieldset { border: 0; padding: 0; margin: 0 0 .75rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+.payment legend { font-weight: 700; margin-bottom: .5rem; }
+.payment { margin: 1rem 0 1.5rem; max-width: 26rem; }
+#f-blikCode { max-width: 9rem; letter-spacing: .2em; }
 .feedback fieldset { border: 0; padding: 0; margin: 0 0 .75rem; }
 .feedback legend { font-weight: 700; margin-bottom: .5rem; }
 

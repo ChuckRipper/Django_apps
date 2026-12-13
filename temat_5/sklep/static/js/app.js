@@ -476,6 +476,9 @@ async function submitOrder(event) {
     $('#order-number').textContent = wynik.id;
     $('#order-total').textContent = zl(wynik.total);
     $('#confirmation').dataset.orderId = wynik.id;
+    $('#confirmation').dataset.paymentToken = wynik.paymentToken;
+    $('#order-status').textContent = 'Oczekuje na płatność';
+    $('#payment-form').hidden = false;
     $('#checkout').hidden = true;
     $('#confirmation').hidden = false;
     $('#confirmation-title').focus();
@@ -495,6 +498,40 @@ async function submitOrder(event) {
     else $('#order-error').textContent = error.message || 'Nie udało się złożyć zamówienia. Spróbuj ponownie.';
   } finally {
     przycisk.disabled = false;
+  }
+}
+
+// Rozbudowa 9: symulowana płatność BLIK / przelew
+async function submitPayment(event) {
+  event.preventDefault();
+  const form = event.target;
+  const metoda = form.elements.method.value;
+  const status = $('#payment-status');
+  $('#err-blikCode').textContent = '';
+  $('#f-blikCode').removeAttribute('aria-invalid');
+  status.textContent = 'Łączenie z bankiem…';
+  $('#pay-submit').disabled = true;
+  const potwierdzenie = $('#confirmation').dataset;
+  try {
+    const wynik = await api(`/api/orders/${encodeURIComponent(potwierdzenie.orderId)}/pay`, {
+      token: potwierdzenie.paymentToken, method: metoda,
+      blikCode: metoda === 'blik' ? form.elements.blikCode.value.trim() : '',
+    });
+    $('#order-status').textContent = wynik.statusLabel;
+    form.hidden = true;
+    status.textContent = '';
+    form.after(el('p', { class: 'status', role: 'status', text: 'Płatność przyjęta. Potwierdzenie wysłaliśmy e-mailem.' }));
+  } catch (error) {
+    status.textContent = '';
+    if (error.status === 400) {
+      $('#err-blikCode').textContent = 'Podaj 6-cyfrowy kod BLIK.';
+      $('#f-blikCode').setAttribute('aria-invalid', 'true');
+      $('#f-blikCode').focus();
+    } else {
+      status.textContent = error.message || 'Płatność nie powiodła się. Spróbuj ponownie.';
+    }
+  } finally {
+    $('#pay-submit').disabled = false;
   }
 }
 
@@ -567,6 +604,10 @@ async function init() {
   $('#add-to-cart').addEventListener('click', addToCart);
   $('#order-form').addEventListener('submit', submitOrder);
   $('#feedback-form').addEventListener('submit', submitFeedback);
+  $('#payment-form').addEventListener('submit', submitPayment);
+  $('#payment-form').addEventListener('change', event => {
+    if (event.target.name === 'method') $('#blik-field').hidden = event.target.value !== 'blik';
+  });
   $('#new-order').addEventListener('click', () => {
     $('#confirmation').hidden = true;
     $('#checkout').hidden = false;
@@ -574,6 +615,10 @@ async function init() {
     formularz.hidden = false;
     formularz.reset();
     formularz.nextElementSibling?.matches('p.status') && formularz.nextElementSibling.remove();
+    const platnosc = $('#payment-form');
+    platnosc.reset();
+    $('#blik-field').hidden = false;
+    platnosc.nextElementSibling?.matches('p.status') && platnosc.nextElementSibling.remove();
     goTo(1);
   });
 

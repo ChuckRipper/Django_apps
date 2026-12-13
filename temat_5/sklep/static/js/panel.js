@@ -73,6 +73,7 @@ function render(d) {
     ['Przychód', zl(d.revenue), 'brutto, po rabatach'],
     ['Średnie zamówienie', zl(d.averageOrder), ''],
     ['Konwersja', `${(d.conversion * 100).toLocaleString('pl-PL', { maximumFractionDigits: 1 })}%`, 'sesje z zamówieniem / rozpoczęte'],
+    ['Opłacone', liczba(d.paid), 'z zamówień w okresie'],
     ['Anulowane', liczba(d.cancelled), ''],
     ['Średnia ocena', d.feedback.average === null ? '–' : `${d.feedback.average.toLocaleString('pl-PL')} / 5`, `${d.feedback.count} opinii`],
   ];

@@ -125,6 +125,23 @@
           <h2 id="confirmation-title" tabindex="-1">Dziękujemy za zamówienie!</h2>
           <p>Numer zamówienia: <strong id="order-number"></strong></p>
           <p>Kwota do zapłaty: <strong id="order-total"></strong></p>
+          <p>Status: <strong id="order-status">Oczekuje na płatność</strong></p>
+
+          <form id="payment-form" class="payment" novalidate>
+            <fieldset>
+              <legend>Zapłać teraz <span class="muted">(symulacja – pieniądze nie są pobierane)</span></legend>
+              <label class="rating__opt" for="pay-blik"><input type="radio" name="method" id="pay-blik" value="blik" checked> BLIK</label>
+              <label class="rating__opt" for="pay-przelew"><input type="radio" name="method" id="pay-przelew" value="przelew"> Szybki przelew</label>
+            </fieldset>
+            <div class="field" id="blik-field">
+              <label for="f-blikCode">Kod BLIK</label>
+              <input id="f-blikCode" name="blikCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="hint-blik err-blikCode">
+              <p id="hint-blik" class="hint">6 cyfr. Kod 000000 symuluje odrzucenie przez bank.</p>
+              <p id="err-blikCode" class="field-error"></p>
+            </div>
+            <p id="payment-status" class="status" role="status"></p>
+            <button type="submit" class="btn" id="pay-submit">Zapłać</button>
+          </form>
 
           <form id="feedback-form" class="feedback" novalidate>
             <fieldset>

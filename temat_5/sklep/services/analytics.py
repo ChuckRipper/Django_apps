@@ -64,6 +64,7 @@ def dashboard(days=30):
         'orders': liczba,
         'revenue': przychod,
         'averageOrder': przychod // liczba if liczba else 0,
+        'paid': zamowienia.filter(status=Order.Status.PAID).count(),
         'cancelled': Order.objects.filter(created_at__gte=start,
                                           status=Order.Status.CANCELLED).count(),
         'daily': [{'day': r['day'].isoformat(), 'orders': r['orders'], 'revenue': r['revenue']}

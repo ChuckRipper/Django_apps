@@ -126,6 +126,9 @@ class Command(BaseCommand):
                     email=f'{imie.lower()}.{rnd.randint(1, 999)}@example.com',
                     street=f'{rnd.choice(ULICE)} {rnd.randint(1, 120)}',
                     postal_code=f'{kod}{rnd.randint(0, 999):03d}', city=miasto, session_id=sesja,
+                    payment_token=f'{rnd.getrandbits(128):032x}',
+                    payment_method=rnd.choice(['blik', 'przelew']) if status == Order.Status.PAID else '',
+                    paid_at=chwila + timedelta(minutes=20) if status == Order.Status.PAID else None,
                 )
                 OrderItem.objects.bulk_create([
                     OrderItem(order=zamowienie, config=p['config'], qty=w['qty'],

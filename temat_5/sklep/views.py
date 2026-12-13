@@ -15,8 +15,8 @@ from pydantic import ValidationError
 from .domain import catalog
 from .domain.pricing import config_warnings, normalize_config, price_cart, price_item
 from .models import Event, Feedback, Order, OrderItem
-from .schemas import EventIn, FeedbackIn, OrderIn, QuoteIn
-from .services import analytics
+from .schemas import EventIn, FeedbackIn, OrderIn, PaymentIn, QuoteIn
+from .services import analytics, notifications
 
 # Polskie znaki w odpowiedziach zamiast sekwencji \u0105 – czytelniej w curl i DevTools.
 JsonResponse = partial(_JsonResponse, json_dumps_params={'ensure_ascii': False})
@@ -174,7 +174,7 @@ def create_order(request):
             net=wycena['net'], vat=wycena['vat'],
             customer_name=klient.name, email=klient.email, phone=klient.phone,
             street=klient.street, postal_code=klient.postalCode, city=klient.city,
-            session_id=data.sessionId,
+            session_id=data.sessionId, payment_token=secrets.token_urlsafe(24),
         )
         OrderItem.objects.bulk_create([
             OrderItem(order=zamowienie, config=pozycja['config'], qty=wynik['qty'],
@@ -185,11 +185,42 @@ def create_order(request):
             type=Event.Type.ORDER_PLACED, session_id=data.sessionId or numer,
             payload={'orderId': numer, 'total': wycena['total'], 'qty': wycena['qty']},
         )
+        # e-mail dopiero po zatwierdzeniu transakcji – nie wyślemy potwierdzenia
+        # zamówienia, którego ostatecznie nie ma w bazie
+        transaction.on_commit(lambda: notifications.order_received(zamowienie))
 
     return JsonResponse(
-        {'id': zamowienie.id, 'total': zamowienie.total, 'status': zamowienie.status},
+        {'id': zamowienie.id, 'total': zamowienie.total, 'status': zamowienie.status,
+         'paymentToken': zamowienie.payment_token},
         status=201,
     )
+
+
+BLIK_ODRZUCONY = '000000'      # kod testowy: symuluje odrzucenie płatności w banku
+
+
+@api_view
+@methods('POST')
+def pay_order(request, order_id):
+    """Rozbudowa 9: symulacja bramki płatniczej (BLIK albo szybki przelew)."""
+    data = parse(PaymentIn, request)
+    with transaction.atomic():
+        zamowienie = Order.objects.select_for_update().filter(id=order_id).first()
+        if zamowienie is None or not hmac.compare_digest(
+            data.token.encode(), zamowienie.payment_token.encode()
+        ):
+            raise ApiError(404, 'Nie znaleziono zamówienia')
+        if zamowienie.status != Order.Status.PENDING:
+            raise ApiError(409, f'Zamówienie ma status „{zamowienie.get_status_display()}”')
+        if data.method == 'blik' and data.blikCode == BLIK_ODRZUCONY:
+            raise ApiError(402, 'Płatność odrzucona przez bank')
+        zamowienie.status = Order.Status.PAID
+        zamowienie.payment_method = data.method
+        zamowienie.paid_at = timezone.now()
+        zamowienie.save(update_fields=['status', 'payment_method', 'paid_at'])
+        transaction.on_commit(lambda: notifications.payment_confirmed(zamowienie))
+    return JsonResponse({'id': zamowienie.id, 'status': zamowienie.status,
+                         'statusLabel': zamowienie.get_status_display()})
 
 
 @api_view

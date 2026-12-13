@@ -33,6 +33,10 @@ ALLOWED_HOSTS = [h for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '127.0.0.1,lo
 # Token pracownika do /api/admin/* – w produkcji zawsze ustawić!
 ADMIN_TOKEN = os.environ.get('ADMIN_TOKEN', 'admin')
 
+# Rozbudowa 9: e-maile (potwierdzenia zamówienia i płatności) domyślnie trafiają do konsoli.
+EMAIL_BACKEND = os.environ.get('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
+DEFAULT_FROM_EMAIL = os.environ.get('DJANGO_DEFAULT_FROM_EMAIL', 'Lampiony <sklep@lampiony.example>')
+
 # Na produkcji nie wolno zostawić wartości deweloperskich.
 if not DEBUG and (SECRET_KEY == 'dev-only-change-me' or len(SECRET_KEY) < 50):
     raise ImproperlyConfigured('Ustaw DJANGO_SECRET_KEY (min. 50 znaków).')

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block tytul %}Rejestracja{% endblock %}
+{% block tresc %}
+<div class="karta">
+  <h1>Rejestracja</h1>
+  <p class="meta">Nowe konto otrzymuje rolę <strong>Klient</strong>. Wyższą rolę może nadać tylko administrator.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% include "_formularz.html" %}
+    <p><button class="przycisk" type="submit">Utwórz konto</button></p>
+  </form>
+</div>
+{% endblock %}

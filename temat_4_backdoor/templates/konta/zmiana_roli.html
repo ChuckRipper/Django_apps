@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block tytul %}Zmiana roli{% endblock %}
+{% block tresc %}
+<div class="karta">
+  <h1>Uprawnienia: {{ edytowany.username }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% include "_formularz.html" %}
+    <p><button class="przycisk" type="submit">Zapisz</button> <a href="{% url 'konta:uzytkownicy' %}">Anuluj</a></p>
+  </form>
+</div>
+{% endblock %}

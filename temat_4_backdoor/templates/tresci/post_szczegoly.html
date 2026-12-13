@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block tytul %}{{ post.tytul }}{% endblock %}
+{% block tresc %}
+<article class="karta">
+  <h1>{{ post.tytul }}</h1>
+  <p class="meta">{{ post.autor.username|default:"(konto usunięte)" }} · {{ post.utworzono|date:"j E Y, H:i" }}
+    · <span class="znaczek">od roli: {{ post.get_minimalna_rola_display }}</span></p>
+  {# |linebreaks escapuje HTML i zamienia nowe linie na akapity – bez |safe! #}
+  {{ post.tresc|linebreaks }}
+  {% if moze_edytowac %}
+    <p><a class="przycisk" href="{% url 'tresci:post_edycja' post.pk %}">Edytuj</a>
+       <a class="przycisk czerwony" href="{% url 'tresci:post_usun' post.pk %}">Usuń</a></p>
+  {% endif %}
+</article>
+{% endblock %}

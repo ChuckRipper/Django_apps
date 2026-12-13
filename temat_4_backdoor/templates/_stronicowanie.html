@@ -1,0 +1,7 @@
+{% if is_paginated %}
+<p class="meta">
+  {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">&laquo; poprzednia</a>{% endif %}
+  Strona {{ page_obj.number }} z {{ page_obj.paginator.num_pages }}
+  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">następna &raquo;</a>{% endif %}
+</p>
+{% endif %}

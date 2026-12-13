@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block tytul %}{{ wiadomosc.temat }}{% endblock %}
+{% block tresc %}
+<article class="karta">
+  <h1>{{ wiadomosc.temat }}</h1>
+  {# Pokazujemy tylko loginy – bez e-maili i innych danych drugiej strony. #}
+  <p class="meta">Od: {{ wiadomosc.nadawca.username }} · Do: {{ wiadomosc.odbiorca.username }} · {{ wiadomosc.wyslano|date:"j E Y, H:i" }}</p>
+  {{ wiadomosc.tresc|linebreaks }}
+  <p><a href="{% url 'tresci:odebrane' %}">&laquo; Wróć</a></p>
+</article>
+{% endblock %}

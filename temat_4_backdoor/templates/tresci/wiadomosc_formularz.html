@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block tytul %}Nowa wiadomość{% endblock %}
+{% block tresc %}
+<div class="karta">
+  <h1>Nowa wiadomość</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% include "_formularz.html" %}
+    <p><button class="przycisk" type="submit">Wyślij</button></p>
+  </form>
+</div>
+{% endblock %}

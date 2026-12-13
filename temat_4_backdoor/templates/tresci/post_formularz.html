@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block tytul %}{% if object %}Edycja posta{% else %}Nowy post{% endif %}{% endblock %}
+{% block tresc %}
+<div class="karta">
+  <h1>{% if object %}Edycja posta{% else %}Nowy post{% endif %}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% include "_formularz.html" %}
+    <p><button class="przycisk" type="submit">Zapisz</button></p>
+  </form>
+</div>
+{% endblock %}

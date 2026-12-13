@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block tytul %}Panel kierownika{% endblock %}
+{% block tresc %}
+<div class="karta">
+  <h1>Panel kierownika</h1>
+  <p class="meta">Dane zagregowane – bez danych osobowych.</p>
+  <table>
+    <tr><th>Rola</th><th>Aktywni użytkownicy</th><th>Posty widoczne od tej roli</th></tr>
+    {% for s in statystyki %}<tr><td>{{ s.rola }}</td><td>{{ s.uzytkownicy }}</td><td>{{ s.posty }}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block tytul %}Logowanie{% endblock %}
+{% block tresc %}
+<div class="karta">
+  <h1>Logowanie</h1>
+  <form method="post">
+    {% csrf_token %}
+    {% include "_formularz.html" %}
+    {# `next` – powrót na stronę, z której przekierowano. Django sprawdza, że to adres w tej samej domenie. #}
+    <input type="hidden" name="next" value="{{ next }}">
+    <p><button class="przycisk" type="submit">Zaloguj</button></p>
+  </form>
+  <p class="meta">Nie masz konta? <a href="{% url 'konta:rejestracja' %}">Zarejestruj się</a>.</p>
+</div>
+{% endblock %}

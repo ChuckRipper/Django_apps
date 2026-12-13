@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block tytul %}Posty{% endblock %}
+{% block tresc %}
+<div class="karta">
+  <h1>Posty</h1>
+  <p class="meta">Widzisz wyłącznie treści przeznaczone dla roli „{{ user.get_rola_display }}” i niższych.</p>
+  {% if user.jest_pracownikiem %}<p><a class="przycisk" href="{% url 'tresci:nowy_post' %}">+ Nowy post</a></p>{% endif %}
+</div>
+{% for post in posty %}
+  <div class="karta">
+    <h2><a href="{% url 'tresci:post_szczegoly' post.pk %}">{{ post.tytul }}</a></h2>
+    <p class="meta">{{ post.autor.username|default:"(konto usunięte)" }} · {{ post.utworzono|date:"j E Y, H:i" }}
+      · <span class="znaczek">od roli: {{ post.get_minimalna_rola_display }}</span></p>
+  </div>
+{% empty %}
+  <div class="karta">Brak postów dla Twojej roli.</div>
+{% endfor %}
+{% include "_stronicowanie.html" %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block tytul %}Usuwanie posta{% endblock %}
+{% block tresc %}
+<div class="karta">
+  <h1>Usunąć post „{{ post.tytul }}”?</h1>
+  <form method="post">{% csrf_token %}
+    <button class="przycisk czerwony" type="submit">Tak, usuń</button>
+    <a href="{% url 'tresci:post_szczegoly' post.pk %}">Anuluj</a>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% comment %}Wspólny fragment renderujący pola formularza wraz z błędami.{% endcomment %}
+{{ form.non_field_errors }}
+{% for pole in form %}
+  <label for="{{ pole.id_for_label }}">{{ pole.label }}</label>
+  {{ pole }}
+  {% if pole.help_text %}<div class="helptext">{{ pole.help_text|safe }}</div>{% endif %}
+  {{ pole.errors }}
+{% endfor %}

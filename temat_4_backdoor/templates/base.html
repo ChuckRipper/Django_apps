@@ -1,0 +1,55 @@
+{% comment %}
+  Szablon bazowy. Menu pokazuje tylko linki, do których użytkownik ma prawo.
+  UWAGA: ukrycie linku to tylko wygoda – prawdziwą ochroną jest sprawdzenie
+  roli w widoku (WymaganaRolaMixin). Wpisanie adresu ręcznie i tak da 403.
+  Django automatycznie escapuje wszystkie zmienne {{ ... }} (ochrona przed XSS).
+{% endcomment %}<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block tytul %}Bezpieczny Portal{% endblock %}</title>
+  <style>
+    :root { --tlo:#f5f6f8; --karta:#fff; --tekst:#1d2330; --akcent:#2f5bd3; --blad:#b42318; --szary:#667085; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, sans-serif; background:var(--tlo); color:var(--tekst); line-height:1.5; }
+    header { background:var(--tekst); color:#fff; padding:.75rem 1rem; display:flex; flex-wrap:wrap; gap:1rem; align-items:center; }
+    header a, header button { color:#fff; text-decoration:none; background:none; border:0; font:inherit; cursor:pointer; padding:0; }
+    header .odstep { flex:1; }
+    main { max-width: 860px; margin: 1.5rem auto; padding: 0 1rem; }
+    .karta { background:var(--karta); border-radius:8px; padding:1.25rem; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:1rem; }
+    .meta { color:var(--szary); font-size:.875rem; }
+    .przycisk { display:inline-block; background:var(--akcent); color:#fff; border:0; border-radius:6px; padding:.5rem 1rem; text-decoration:none; cursor:pointer; font:inherit; }
+    .przycisk.czerwony { background:var(--blad); }
+    .komunikat { padding:.75rem 1rem; border-radius:6px; background:#e7f5ec; margin-bottom:1rem; }
+    .znaczek { font-size:.75rem; padding:.1rem .5rem; border-radius:99px; background:#e4e8f5; }
+    table { width:100%; border-collapse:collapse; } td, th { text-align:left; padding:.5rem; border-bottom:1px solid #e4e7ec; }
+    input, textarea, select { width:100%; padding:.5rem; font:inherit; border:1px solid #d0d5dd; border-radius:6px; }
+    .errorlist { color:var(--blad); margin:.25rem 0; padding-left:1rem; }
+    label { font-weight:600; display:block; margin-top:.75rem; }
+    .helptext { color:var(--szary); font-size:.8rem; }
+  </style>
+</head>
+<body>
+<header>
+  <strong>Bezpieczny Portal</strong>
+  {% if user.is_authenticated %}
+    <a href="{% url 'tresci:lista_postow' %}">Posty</a>
+    <a href="{% url 'tresci:odebrane' %}">Wiadomości</a>
+    {% if user.jest_kierownikiem %}<a href="{% url 'tresci:panel_kierownika' %}">Panel kierownika</a>{% endif %}
+    {% if user.jest_administratorem %}<a href="{% url 'konta:uzytkownicy' %}">Użytkownicy</a>{% endif %}
+    <span class="odstep"></span>
+    <a href="{% url 'konta:profil' %}">{{ user.username }} ({{ user.get_rola_display }})</a>
+    <form method="post" action="{% url 'konta:wylogowanie' %}">{% csrf_token %}<button type="submit">Wyloguj</button></form>
+  {% else %}
+    <span class="odstep"></span>
+    <a href="{% url 'konta:logowanie' %}">Logowanie</a>
+    <a href="{% url 'konta:rejestracja' %}">Rejestracja</a>
+  {% endif %}
+</header>
+<main>
+  {% for m in messages %}<div class="komunikat">{{ m }}</div>{% endfor %}
+  {% block tresc %}{% endblock %}
+</main>
+</body>
+</html>

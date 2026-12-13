@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% comment %}
+  Strona odmowy dostępu. Dostaje WYŁĄCZNIE stały komunikat – żadnych danych
+  obiektu (tytułu, autora, wymaganej roli). Ta sama strona pojawia się,
+  gdy obiekt nie istnieje, więc nie da się sprawdzić, czy dane ID istnieje.
+{% endcomment %}
+{% block tytul %}Brak dostępu{% endblock %}
+{% block tresc %}
+<div class="karta">
+  <h1>Brak dostępu</h1>
+  <p>{{ komunikat|default:"Ta treść nie jest przeznaczona dla Ciebie." }}</p>
+  <p><a class="przycisk" href="{% url 'tresci:lista_postow' %}">Wróć do strony głównej</a></p>
+</div>
+{% endblock %}

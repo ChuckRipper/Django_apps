@@ -103,15 +103,32 @@ const GROUPS = [
   { field: 'light', legend: 'Światło', key: 'lights' },
 ];
 
+// Zaokrąglenie „szkolne” – to samo co round_half_up po stronie serwera
+const roundHalfUp = x => Math.floor(x + 0.5);
+
 function priceNote(group, opcja) {
   if (opcja.price === undefined) return null;
-  if (opcja.price === 0) return 'w cenie';
-  return (group.scaled ? 'od ' : '+') + zl(opcja.price);
+  // kształt, materiał i wzór zależą od rozmiaru – pokazujemy cenę dla aktualnie wybranego
+  const czynnik = group.scaled ? byId(state.catalog.sizes)[state.config.size].factor : 1;
+  const kwota = roundHalfUp(opcja.price * czynnik);
+  return kwota === 0 ? 'w cenie' : '+' + zl(kwota);
+}
+
+function updatePriceNotes() {
+  for (const group of GROUPS.filter(g => g.scaled)) {
+    for (const opcja of state.catalog[group.key]) {
+      const pole = document.getElementById(`price-${group.field}-${opcja.id}`);
+      if (pole) pole.textContent = priceNote(group, opcja);
+    }
+  }
 }
 
 function buildControls() {
   const kontener = $('#controls');
-  const grupy = GROUPS.map(group => el('fieldset', { class: `group group--${group.field}` },
+  const grupy = GROUPS.map(group => el('fieldset', {
+    class: `group group--${group.field}`,
+    'aria-describedby': group.field === 'size' ? 'size-hint' : null,
+  },
     el('legend', { text: group.legend }),
     el('div', { class: 'options' }, ...state.catalog[group.key].map(opcja => {
       const id = `opt-${group.field}-${opcja.id}`;
@@ -125,11 +142,14 @@ function buildControls() {
         el('span', { class: 'option__body' },
           opcja.hex ? el('span', { class: 'swatch', style: `background:${opcja.hex}`, 'aria-hidden': 'true' }) : null,
           el('span', { class: 'option__label', text: opcja.label }),
-          notka ? el('span', { class: 'option__price', text: notka }) : null,
+          notka ? el('span', { class: 'option__price', id: `price-${group.field}-${opcja.id}`, text: notka }) : null,
           opcja.outdoor ? el('span', { class: 'option__tag', text: 'na zewnątrz' }) : null,
         ),
       );
     })),
+    group.field === 'size'
+      ? el('p', { class: 'hint', id: 'size-hint', text: 'Rozmiar zmienia cenę materiału, kształtu i wzoru (M ×1,45, L ×2,1). Ceny przy opcjach są już przeliczone.' })
+      : null,
   ));
 
   const dodatki = el('fieldset', { class: 'group group--extras' },
@@ -181,6 +201,7 @@ function toggleExtra(kod, wlaczony) {
 let quoteTimer;
 function onConfigChange(field, value, sledz = true) {
   state.config[field] = value;
+  if (field === 'size') updatePriceNotes();
   renderPreview();                          // natychmiast
   clearTimeout(quoteTimer);                 // wycena: dopiero gdy użytkownik przestanie klikać
   quoteTimer = setTimeout(refreshQuote, 250);

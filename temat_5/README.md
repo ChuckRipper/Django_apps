@@ -46,7 +46,7 @@ python manage.py runserver
 python manage.py test sklep
 ```
 
-54 testy w czterech plikach:
+61 testów w pięciu plikach:
 
 | Plik | Co sprawdza |
 |---|---|
@@ -54,6 +54,7 @@ python manage.py test sklep
 | `test_models.py` | ograniczenia w bazie (`CheckConstraint` oceny 1–5 i ilości ≥ 1), indeks `Event(type, created_at)` |
 | `test_api.py` | serwer ignoruje cenę z przeglądarki, uszkodzony JSON, nieznana opcja, błędne dane klienta bez śladu w bazie, 404, 405, zdarzenia, opinie, token panelu (brak / zły / bez „Bearer” / dobry), statystyki bez anulowanych |
 | `test_seed.py` | powtarzalność `seed`, lejek (nie każda sesja kończy się zamówieniem), zgodność kwot |
+| `test_payment.py` | rozbudowa 9: płatność BLIK i przelew, zły token, kod odrzucony, podwójna płatność, e-maile |
 
 ## API
 
@@ -72,6 +73,7 @@ wraca w jednym formacie:
 | `GET /api/orders/<id>` | status i kwoty zamówienia (bez danych osobowych) | 200 / 404 |
 | `POST /api/events` | zdarzenie analityczne (tylko znane typy) | 201 / 400 |
 | `POST /api/feedback` | opinia 1–5, opcjonalnie powiązana z zamówieniem | 201 / 400 |
+| `POST /api/orders/<id>/pay` | rozbudowa 9: symulowana płatność | 200 / 400 / 402 / 404 / 409 |
 | `GET /api/admin/dashboard?days=30` | statystyki dla panelu; nagłówek `Authorization: Bearer <token>` | 200 / 401 |
 
 ### Przykłady
@@ -113,7 +115,7 @@ curl -s localhost:8000/api/quote -H 'Content-Type: application/json' \
 }
 ```
 
-→ `201 {"id": "LMP-20261212-3319", "total": 55124, "status": "oczekuje_na_platnosc"}`
+→ `201 {"id": "LMP-20261212-3319", "total": 55124, "status": "oczekuje_na_platnosc", "paymentToken": "…"}`
 
 Nieznana opcja → `400 {"error": "Niepoprawna konfiguracja", "details": [{"field": "items.0.config", "message": "material: nieznana wartość 'zloto'"}]}`
 
@@ -148,6 +150,10 @@ Wzór jest w `.env.example`. Plik `.env` jest w `.gitignore`.
 | `DJANGO_SECRET_KEY` | `dev-only-change-me` | przy `DJANGO_DEBUG=0` wymagany, min. 50 znaków |
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost,testserver` | lista po przecinku |
 | `ADMIN_TOKEN` | `admin` | token panelu; przy `DJANGO_DEBUG=0` wymagany, min. 16 znaków |
+| `DJANGO_DB_PATH` | `db.sqlite3` obok `manage.py` | w obrazie Dockera `/data/db.sqlite3` (wolumen) |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | – | pełne adresy, np. `https://lampiony.example.com` (potrzebne dla `/admin/` za HTTPS) |
+| `DJANGO_BEHIND_HTTPS_PROXY` | `0` | `1` = aplikacja za proxy z HTTPS, ciasteczka tylko po HTTPS |
+| `DJANGO_EMAIL_BACKEND` | konsola | na produkcji np. `django.core.mail.backends.smtp.EmailBackend` |
 
 Przy `DJANGO_DEBUG=0` ustawienia odmawiają startu, jeśli klucz lub token mają wartości deweloperskie.
 
@@ -184,7 +190,7 @@ Przy `DJANGO_DEBUG=0` ustawienia odmawiają startu, jeśli klucz lub token mają
 
 ### Uproszczenia
 
-- Brak kont klientów i prawdziwej płatności: zamówienie dostaje status „Oczekuje na płatność”.
+- Brak kont klientów; płatność jest symulowana (rozbudowa 9).
 - SQLite także na produkcji (wystarcza przy tej skali; zmiana na PostgreSQL to jedna zmienna w `DATABASES`).
 - Katalog jest w kodzie (`catalog.py`), a nie w bazie. Zmiana oferty wymaga wdrożenia, ale wycena jest
   dzięki temu w pełni testowalna bez bazy.
@@ -200,4 +206,74 @@ pierwszego złego pola. Kolor nie jest jedyną informacją: obok próbki jest na
 
 ## Rozbudowy
 
-_Do uzupełnienia._
+Zrobione trzy z listy: 2, 9 i 14.
+
+### 2. Tryb wieczorny
+
+**Co robi.** Przycisk „Podgląd wieczorny” pod podglądem dodaje klasę `.night` na `<body>`. Lampion
+stoi wtedy na nocnym niebie z gwiazdami, a poświata w kolorze wybranego światła jest wyraźnie mocniejsza.
+Świeca LED migocze, a lampion z RGB płynnie zmienia barwę. Wybór zapamiętuje `localStorage`.
+
+**Jak działa.** Kolor poświaty dla danego światła trafia do zmiennej CSS `--glow` na kontenerze podglądu,
+a typ światła do atrybutu `data-light`. Sama poświata to podwójny `filter: drop-shadow(...)` na SVG
+i gradient radialny w środku rysunku. Niebo to kilka gradientów radialnych (gwiazdy) na gradiencie liniowym.
+Animacje (`@keyframes migotanie`, `tecza` z `hue-rotate`) wyłącza `prefers-reduced-motion`.
+
+**Problemy.** Poświata idzie na cały element `<svg>`, a nie na sam korpus: korpus ma nałożony wzór
+przycięty `clip-path`, a cień liczony z takiej warstwy wyglądałby nierówno. `hue-rotate` w animacji RGB
+nadpisuje całą właściwość `filter`, dlatego klatki kluczowe powtarzają też oba cienie.
+
+### 9. Płatność (symulacja)
+
+**Co robi.** Po złożeniu zamówienia klient może od razu „zapłacić” BLIK-iem albo szybkim przelewem.
+Zamówienie zmienia status na „Opłacone”, zapisuje metodę i czas płatności, a klient dostaje e-mail.
+Potwierdzenie przyjęcia zamówienia też idzie e-mailem. W trybie deweloperskim oba e-maile widać
+w konsoli serwera (`EMAIL_BACKEND` konsolowy). Panel pokazuje liczbę opłaconych zamówień.
+
+**Jak działa.** `POST /api/orders/<id>/pay` z `{"token": "…", "method": "blik", "blikCode": "123456"}`:
+
+| Sytuacja | Odpowiedź |
+|---|---|
+| płatność przyjęta | 200, status `oplacone` |
+| brak kodu BLIK albo zły format | 400 |
+| kod `000000` (symulacja odmowy banku) | 402, status bez zmian |
+| zły token albo nieznany numer | 404 (nie zdradzamy, które z dwóch) |
+| zamówienie już opłacone lub anulowane | 409 |
+
+**Problemy i decyzje.**
+- Sam numer zamówienia da się zgadnąć, więc ktoś mógłby „opłacić” cudze zamówienie. Dlatego
+  `POST /api/orders` zwraca losowy `paymentToken` (`secrets.token_urlsafe`), bez którego płatność nie przejdzie.
+  Token porównujemy przez `hmac.compare_digest`.
+- Dwa równoległe żądania płatności mogłyby oba zobaczyć status „oczekuje”. Wiersz blokuje
+  `select_for_update()` w transakcji, więc drugie żądanie dostaje 409.
+- E-maile wysyła `transaction.on_commit`: gdyby zapis się wycofał, klient nie dostanie potwierdzenia
+  czegoś, czego nie ma w bazie.
+
+### 14. Wdrożenie
+
+**Co robi.** Obraz Dockera gotowy do uruchomienia na produkcji: gunicorn zamiast serwera deweloperskiego,
+WhiteNoise do plików statycznych, baza SQLite w wolumenie, który przeżywa przebudowę obrazu.
+
+```bash
+cp .env.example .env        # uzupełnij DJANGO_SECRET_KEY i ADMIN_TOKEN
+docker compose up --build
+docker compose exec web python manage.py seed      # opcjonalnie dane demo
+```
+
+**Jak działa.**
+- `Dockerfile`: `python:3.13-slim`. Zależności są w osobnej warstwie, więc zmiana kodu nie przebudowuje pakietów.
+  `collectstatic` wykonuje się w czasie budowania. Aplikacja działa jako zwykły użytkownik (nie root),
+  a `HEALTHCHECK` odpytuje `/api/catalog`.
+- `docker-entrypoint.sh` przy każdym starcie wykonuje `migrate`, potem uruchamia gunicorna (`exec`, żeby
+  sygnały zatrzymania trafiały prosto do niego).
+- WhiteNoise z `CompressedManifestStaticFilesStorage` serwuje pliki z hashem w nazwie, skompresowane
+  (gzip), z nagłówkiem `Cache-Control: max-age=315360000, immutable`. Przeglądarka pobiera je raz,
+  a po zmianie pliku zmienia się nazwa.
+- Przy `DJANGO_DEBUG=0` ustawienia odmawiają startu bez prawdziwego `DJANGO_SECRET_KEY` i `ADMIN_TOKEN`.
+
+**Problemy.**
+- `collectstatic` przy `DJANGO_DEBUG=0` wymaga ustawionego klucza, a sekrety nie mogą trafić do obrazu.
+  Rozwiązanie: w kroku budowania podajemy jednorazowe wartości tylko dla tego polecenia, a prawdziwe
+  przychodzą z `.env` dopiero przy uruchomieniu kontenera.
+- SQLite przy dwóch procesach gunicorna może zgłosić „database is locked”. Pomaga `timeout` 20 s
+  w `OPTIONS` bazy. Przy większym ruchu właściwym krokiem jest PostgreSQL.
